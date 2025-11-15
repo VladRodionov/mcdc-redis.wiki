@@ -37,7 +37,7 @@ Store raw bytes exactly as provided.
 
 ---
 
-# 🧩 Behavior in All Redis Modes
+# Behavior in All Redis Modes
 
 ## Master → Replica Replication
 

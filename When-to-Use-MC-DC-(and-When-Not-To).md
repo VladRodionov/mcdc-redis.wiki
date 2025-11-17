@@ -72,8 +72,7 @@ These workloads do not benefit from compression and MC/DC will detect and bypass
 ### **3. Your dataset is already non-compressible**
 Binary blobs, encrypted data, images, hashes of hashes → MC/DC provides little value.
 
-### **4. You rely heavily on streaming writes or bitmap operations**
-Certain workloads (high-frequency SETBIT, SETRANGE, etc.) may experience extra overhead.
+### **4. You application is write heavy **
 
 ---
 
@@ -100,5 +99,3 @@ MC/DC is implemented as a Redis **module**, not a fork, so some overhead is unav
 > Above ~300K ops/sec per core, you trade too much CPU for memory unless compression ratios are exceptional.
 
 ---
-
-If you want, I can also generate a matching **"MC/DC Performance FAQ"** or an **"Architecture Overview"** to go with this.

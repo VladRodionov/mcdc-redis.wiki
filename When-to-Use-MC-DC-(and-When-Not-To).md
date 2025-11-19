@@ -79,7 +79,7 @@ MC/DC module was designed for read-heavy applications.
 ---
 
 ## Real-World Performance Snapshot
-Using membench (9 datasets, avg sizes from 76B to ~3.5KB):
+Using [**membench**](https://www.github.com/carrotdata/membench) (9 datasets, avg sizes from 76B to ~3.5KB):
 
 ### **Redis (baseline)**
 - Reads: **1.7×–4× faster** than Redis+MC/DC

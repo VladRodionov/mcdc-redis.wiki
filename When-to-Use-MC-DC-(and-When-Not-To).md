@@ -74,6 +74,8 @@ Binary blobs, encrypted data, images, hashes of hashes → MC/DC provides little
 
 ### **4. You application is write heavy **
 
+MC/DC module was designed for read-heavy applications. 
+
 ---
 
 ## Real-World Performance Snapshot

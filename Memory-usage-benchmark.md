@@ -47,12 +47,12 @@ If your workload is **memory‑bound**, MC/DC effectively:
 - Improves read latency for very large datasets (better cache locality).
 
 ### 5. **CPU tradeoff is usually acceptable**
-Based on your earlier benchmarks:
+Based on [**membench**] benchmarks:
 
 - Redis + MC/DC handles **250–800K reads/sec** and **110–500K writes/sec** per M1 core (5 years old tech).
 - With modern x86/ARM cloud CPUs, this translates to **400K–1.2M RPS/core** depending on workload.
 
-For workloads below **100K RPS per node** (the vast majority of cache deployments), the memory savings far outweigh the CPU overhead.
+For caching workloads below **100K RPS per node** (the vast majority of cache deployments), the memory savings far outweigh the CPU overhead.
 
 ## Summary
 

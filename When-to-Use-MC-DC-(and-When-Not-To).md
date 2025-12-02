@@ -9,16 +9,18 @@ This guide summarizes which workloads benefit most from MC/DC, and which ones pr
 
 ---
 
-## ✔ Great Fit: When You Should Use MC/DC
+## Great Fit: When You Should Use MC/DC
 
 ### **1. Your cache is RAM‑bound (not CPU‑bound)**
 Most large caches hit **memory limits** long before they hit CPU limits. If your main constraint is memory (e.g., cost of RAM, number of Redis nodes, cluster size), MC/DC is an excellent match.
 
 > If storing more data per node matters more than raw per‑core QPS, MC/DC helps.
 
-### **2. Your data is highly compressible**
+### 2. Your data is highly compressible
+
 MC/DC delivers the biggest gains with:
 - JSON documents
+- DB query results
 - Feature-store / ML metadata
 - Search metadata
 - User/session objects
@@ -26,12 +28,17 @@ MC/DC delivers the biggest gains with:
 - Repetitive keys or structured logs
 
 Real membench results show that on compressible datasets, Redis+MC/DC achieves:
-- **250K–800K reads/sec** (per M1 CPU core)
+- **250K–900K reads/sec** (per M1 CPU core)
 - **110K–500K writes/sec**
+
+In Async mode, for batched Read/Write operations:
+
+- **600K–1.1M reads/sec** (per M1 CPU core)
+- **250K–620K writes/sec**
 
 while cutting memory by **30–70%+** depending on dataset.
 
-### **3. Your per-node throughput is < 100K ops/sec**
+### 3. Your per-node throughput is < 100K ops/sec
 This describes the majority of real-world Redis deployments.
 
 If your node handles:
@@ -40,7 +47,8 @@ If your node handles:
 
 Because compression increases cache capacity, MC/DC often **reduces replication pressure**, **reduces cache churn**, and can **avoid re-sharding events**.
 
-### **4. You want to reduce infrastructure cost**
+### 4. You want to reduce infrastructure cost
+
 Common outcomes:
 - Cut node count by ~2×
 - Fit entire dataset into memory on fewer machines
@@ -51,16 +59,17 @@ For cloud environments (AWS, GCP, Azure), RAM is expensive—and MC/DC helps a l
 
 ---
 
-## ✘ Probably Not a Fit: When You Should *Not* Use MC/DC
+## Probably Not a Fit: When You Should *Not* Use MC/DC
 
-### **1. You run a CPU‑bound cache**
+### 1. You run a CPU‑bound cache
 If you regularly push:
 - **> 300K–500K ops/sec per core** (especially writes)
 - **> 1M ops/sec per node**
 
 then MC/DC’s compression work may become a throughput bottleneck.
 
-### **2. Your values are small (< 32 bytes)**
+### 2. Your values are small (< 32 bytes)
+
 MC/DC intentionally does **not** compress:
 - integers stored as strings
 - short flags
@@ -69,10 +78,11 @@ MC/DC intentionally does **not** compress:
 
 These workloads do not benefit from compression and MC/DC will detect and bypass them.
 
-### **3. Your dataset is already non-compressible**
+### 3. Your dataset is already non-compressible
+
 Binary blobs, encrypted data, images, hashes of hashes → MC/DC provides little value.
 
-### **4. You application is write heavy **
+### 4. You application is write heavy
 
 MC/DC module was designed for read-heavy applications. 
 
@@ -86,10 +96,10 @@ Using [**membench**](https://www.github.com/carrotdata/membench) (9 datasets, av
 - Writes: **2×–7× faster**
 
 ### **Redis + MC/DC module**
-- Reads: **250K–800K ops/sec**
+- Reads: **250K–900K ops/sec**
 - Writes: **110K–500K ops/sec**
 
-MC/DC is implemented as a Redis **module**, not a fork, so some overhead is unavoidable—but manageable.
+MC/DC is implemented as a Redis **module**, not a fork, so some additional overhead is unavoidable—but manageable.
 
 ---
 

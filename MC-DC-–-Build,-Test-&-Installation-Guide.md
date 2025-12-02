@@ -1,4 +1,3 @@
-# MC/DC – Build, Test & Installation Guide
 
 This document describes how to **build**, **test**, and **install** the MC/DC Redis module across macOS and Linux. It complements the main README.
 

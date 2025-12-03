@@ -452,6 +452,15 @@ All commands which do not involve reading or writing values are safe (TTL and me
 
 Notes on `Bitmap` commands support. Bitmaps created with `SETPOS` commands are safe to use, MC/DC runtime will bypass them completely. If you need to create bitmap using String `SET` (for example, you have already bitmap which you want to use) , use new provided command `mcdc.setraw key value`. Full support (without this limitations) of Bitmap commands will be implemented in a next release.
 
+### Async mode of execution
+
+For bulk (batch) commands such as `MGET`, `MSET`, `HMGET`, `HSET` you can enable asynchronous mode of execution. This can give you performance boost, but only if these commands require substantial compression/decompression work. Rule of thumb: at least 25-50KB of data must be compressed or decompressed to see a reasonable performance boost. When this mode is enabled, MC/DC runtime creates thread pool which executed compression/decompression tasks in parallel. Set in your configuration file:
+
+```bash
+enable_async_cmd=true
+async_thread_pool_size=2 (you can try a larger number) 
+```
+
 ## Redis/Valkey command override mode
 
 You can override String and Hash commands by replacing them with MC/DC counterparts.

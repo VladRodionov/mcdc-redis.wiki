@@ -95,9 +95,16 @@ Using [**membench**](https://www.github.com/carrotdata/membench) (9 datasets, av
 - Reads: **1.7×–4× faster** than Redis+MC/DC
 - Writes: **2×–7× faster**
 
+> Note: MC/DC Async mode reduces this gap by at least 2x
+
 ### **Redis + MC/DC module**
 - Reads: **250K–900K ops/sec**
 - Writes: **110K–500K ops/sec**
+
+In Async mode, for batched Read/Write operations:
+
+- Reads: **600K–1.1M ops/sec** (per M1 CPU core)
+- Writes: **250K–620K ops/sec**
 
 MC/DC is implemented as a Redis **module**, not a fork, so some additional overhead is unavoidable—but manageable.
 

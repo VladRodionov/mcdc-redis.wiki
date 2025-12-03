@@ -1,20 +1,4 @@
 
-## MC/DC Admin Commands
-
-| Command | Description |
-|----------|-------------|
-| **`mcdc.stats [namespace] [json]`** | Displays compression and dictionary statistics. Use `global` for overall stats. |
-| **`mcdc.config [json]`** | Prints current configuration parameters and their current runtime values. |
-| **`mcdc.ns`** | Lists all active namespaces. |
-| **`mcdc.reload [json]`** | Reloads manifests and dictionaries from disk without restarting the server. |
-| **`mcdc.sampler [start stop status] [json]`** | Start, stop or request sampler status. Collecting data for external training. `status` supports JSON format output|
-
-Example:
-
-```bash
-redis-cli> mcdc.stats global json
-```
-
 ## System Design
 
 MC/DC module extends Redis/Valkey with dictionary-based compression, enabling higher memory efficiency with minimal overhead.
@@ -77,7 +61,7 @@ flowchart TD
 | **Dictionary Store** | Dictionary management | Manages loading, reloading, and activation of Zstd dictionaries from disk. Parses manifest (`.mf`) files, tracks dictionary metadata, and handles runtime mapping of key prefixes (namespaces) to dictionary IDs. |
 | **Efficiency Module** | Compression analytics | Continuously evaluates compression efficiency, tracking ratio trends and savings. Interfaces with the Stats module. |
 | **Stats Module** | Observability | Maintains counters for compression/decompression operations, dictionary hit/miss rates, and EWMA-based efficiency metrics. Visible through `mcdc stats` command. |
-| **Integration Hooks** | Memcached link points | MC/DC integrates into the Memcached protocol handlers, storage engine/extstore, and slab allocator. Compression hooks are invoked transparently during item allocation and I/O. |
+| **Integration Hooks** | Redis Module API | MC/DC integrates into Redis/Valkey using Redis Module API. |
 
 ### Threading Model
 
@@ -85,10 +69,9 @@ MC/DC runtime introduces two persistent and one on demand background threads:
 
 - Trainer Thread: Handles sample aggregation and dictionary generation.
 - GC Thread: Reclaims obsolete dictionaries and performs lightweight maintenance.
-- Sampler thread. Samples incoming data and save it into a file system for subsequent external training.
+- Sampler thread: Samples incoming data and save it into a file system for subsequent external training.
 
 All run asynchronously and use atomic state sharing with the core compression engine, avoiding locks on the main I/O path.
-
 
 ### Lifecycle of a data
 
@@ -128,7 +111,7 @@ sequenceDiagram
     E->>D: dict = select_best_dictionary(ns, size)
     alt dictionary available
         E->>E: zstd_compress_with_dict(value, dict)
-        E-->>S: store compressed blob (+ MCZ header)
+        E-->>S: store compressed blob (+ header)
         M-->>M: incr(compressed_ok)
     else fallback path
         E->>E: zstd_compress(value)  (no dict)
@@ -166,7 +149,7 @@ sequenceDiagram
     alt value is dictionary-compressed
         E->>D: dict = get_dict_by_id(header.dict_id)
         E->>E: zstd_decompress_with_dict(blob.payload, dict)
-        E-->>N: value (text adds CRLF, binary does NOT)
+        E-->>N: value
         M-->>M: incr(decomp_ok)
     else plain zstd (no dict) or uncompressed
         E->>E: decompress_or_passthrough()
@@ -280,10 +263,10 @@ Validate at runtime:
 redis-cli> mcdc.config [json]
 ```
 
-Start `redis` + MC/DC module with a user-provided configuration file:
+Start Redis + MC/DC module with a user-provided configuration file:
 
 ```bash
-redis-server --loadmodule /path/to/mcdc.so  cfg=path-to-mcdc-config-file
+redis-server --loadmodule /path/to/mcdc.so  cfg=/path/to/mcdc-config-file
 ```
 
 ### Units & Types
@@ -362,7 +345,7 @@ train_mode=fast
 dict_retain_max=8
 ```
 
-Use `mcdc stats json` command to monitor gain and hits.
+Use `mcdc.stats json` command to monitor gain and hits.
 
 #### 2) External Training (offline build + online reload)
 
@@ -385,19 +368,19 @@ max_comp_size=256K
 Start sampling:
 
 ```bash
-redis-cli> mcdc sampler start
+redis-cli> mcdc.sampler start
 ```
 
 Sampling status:
 
 ```bash
-redis-cli> mcdc sampler status [json]
+redis-cli> mcdc.sampler status [json]
 ```
 
 Stop sampling:
 
 ```bash
-redis-cli>mcdc sampler stop"
+redis-cli>mcdc.sampler stop
 ```
 
 Workflow:
@@ -420,6 +403,84 @@ Workflow:
 - Keep backups of manifests (*.mf) and version dictionaries alongside releases.
 - For multi-node fleets (sentinel + replication), distribute updated dicts/manifests consistently, then `mcdc reload` per node.
 
+## MC/DC supported commands
+
+### String
+For the following `String` commands MC/DC provides counterparts, which are fully compatible with original Redis/Valkey commands:
+
+- `SET` -> `mcdc.set`
+- `GET` -> `mcdc.get`
+- `SETNX` -> `mcdc.setnx`
+- `SETEX` -> `mcdc.setex`
+- `PSETEX` -> `mcdc.psetex`
+- `GETDEL` -> `mcdc.getdel`
+- `GETEX` -> `mcdc.getex`
+- `GETSET` -> `mcdc.getset`
+- `STRLEN` -> `mcdc.strlen`
+- `MGET`   -> `mcdc.mget`
+- `MSET`  -> `mcdc.mset`
+
+### String unsupported
+
+... but properly handled: `APPEND`, `GETRANGE`, `SETRANGE`
+
+### Hash
+
+- `HSET` -> `mcdc.hset`
+- `HGET` -> `mcdc.hget`
+- `HSETNX` -> `mcdc.hsetnx`
+- `HSETEX` -> `mcdc.hsetex` (Redis 8.0+)
+- `HGETEX` -> `mcdc.hgetex` (Redis 8.0+)
+- `HMGET` -> `mcdc.hmget`
+- `HVALS` -> `mcdc.hvals`
+- `HGETALL` -> `mcdc.hgetall`
+- `HSTRLEN` -> `mcdc.hstrlen`
+- `HGETDEL` -> `mcdc.hgetdel` (Redis 8.0+)
+- `HRANDFIELD` -> `mcdc.hrandfield`
+
+### String and Hash commands, which MC/DC bypasses
+
+All commands which do not involve reading or writing values are safe (TTL and meta commands). MC/DC runtime bypasses these commands.
+
+### MC/DC specific commands
+
+- `mcdc.cstrlen key` - get compressed size of a value
+- `mcdc.chstrlen key field` - get compressed size of a field value
+- `mcdc.setraw key value` - set value and do not compress it.
+ 
+### Bitmap limitations
+
+Notes on `Bitmap` commands support. Bitmaps created with `SETPOS` commands are safe to use, MC/DC runtime will bypass them completely. If you need to create bitmap using String `SET` (for example, you have already bitmap which you want to use) , use new provided command `mcdc.setraw key value`. Full support (without this limitations) of Bitmap commands will be implemented in a next release.
+
+## Redis/Valkey command override mode
+
+You can override String and Hash commands by replacing them with MC/DC counterparts.
+> Note: not all commands have corresponding counterparts yet, for example: `SCAN` and `HSCAN`. Therefore if you use these commands in your application (why would you :)), this mode is not for you.
+
+In this mode MC/DC intercepts all calls to String and Hash commands and replaces it with its own commands. This is how you can get transparent data compression without any changes in a client application.
+
+To override default command set these configuration options (mcdc.conf):
+
+```bash
+enable_string_filter=true
+enable_hash_filter=true
+```
+
+## MC/DC Admin Commands
+
+| Command | Description |
+|----------|-------------|
+| **`mcdc.stats [namespace] [json]`** | Displays compression and dictionary statistics. Use `global` for overall stats. |
+| **`mcdc.config [json]`** | Prints current configuration parameters and their current runtime values. |
+| **`mcdc.ns`** | Lists all active namespaces. |
+| **`mcdc.reload [json]`** | Reloads manifests and dictionaries from disk without restarting the server. |
+| **`mcdc.sampler [start stop status] [json]`** | Start, stop or request sampler status. Collecting data for external training. `status` supports JSON format output|
+
+Example:
+
+```bash
+redis-cli> mcdc.stats global json
+```
 ## External Training
 
 External training means you decouple dictionary generation from the cache node:
@@ -428,13 +489,13 @@ External training means you decouple dictionary generation from the cache node:
 These samples are stored in spool_dir for offline processing.
 
 ```bash
-redis-cli> mcdc sampler start
+redis-cli> mcdc.sampler start
 ```
 
 Check periodically status:
 
 ```bash
-redis-cli> mcdc sampler status json
+redis-cli> mcdc.sampler status json
 {
 "configured": true,
 "running": false,
@@ -456,7 +517,7 @@ zstd --train samples/* -o dicts/new_dict_2025_10_17.dict --maxdict=131072
 4. **Reload**: Run `mcdc reload` command to refresh in-memory dictionaries:
 
 ```bash
-redis-cli> mcdc reload\r\n
+redis-cli> mcdc.reload\r\n
 ```
 
 ### Sample File Format
@@ -473,9 +534,9 @@ Each sample file contains multiple entries, where every record follows this bina
 Each subsequent record begins immediately after the previous value field.  
 This compact format minimizes overhead and simplifies parsing for external trainers.
 
-### `mcdc reload` command
+### `mcdc.reload` command
 
-`mcdc reload` is used to refresh the in-memory dictionary registry at runtime — without restarting the server.
+`mcdc.reload` is used to refresh the in-memory dictionary registry at runtime — without restarting the server.
 It scans the configured dictionary directory (dict_dir) and loads any new or updated dictionary files that have been added externally.
 This command is essential when external training pipelines are used to generate new Zstandard dictionaries outside of MC/DC’s internal trainer.
 

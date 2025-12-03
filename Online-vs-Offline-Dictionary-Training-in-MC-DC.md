@@ -1,5 +1,3 @@
-# Online vs Offline Dictionary Training in MC/DC
-
 ## Overview
 
 MC/DC supports two fundamentally different use cases:

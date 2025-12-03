@@ -28,7 +28,7 @@ flowchart TD
   end
 
   subgraph Redis_Core["Redis Core"]
-    A1[Network Threads]
+    A1[Main Thread]
     A2[Redis Module System]
     A1 -->|GET/SET requests| A2
   end

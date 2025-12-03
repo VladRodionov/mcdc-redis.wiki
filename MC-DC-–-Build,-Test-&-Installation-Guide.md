@@ -11,7 +11,7 @@ MC/DC is a Redis module written in portable C11 and built using a standalone Mak
 - `build-debug/mcdc.so` – Debug module
 - Test binaries under `build-tests/`
 
-MC/DC supports macOS ARM64/x86‑64 and Linux AMD64/ARM64.
+MC/DC supports (was tested on) macOS ARM64/x86‑64 and Linux AMD64/ARM64. It may support other OS/Platform combinations in a future.
 
 ---
 

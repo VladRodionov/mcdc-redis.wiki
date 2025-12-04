@@ -419,10 +419,11 @@ For the following `String` commands MC/DC provides counterparts, which are fully
 - `STRLEN` -> `mcdc.strlen`
 - `MGET`   -> `mcdc.mget`
 - `MSET`  -> `mcdc.mset`
+- `MSETNX` -> `mcdc.msetnx`
 
 ### String unsupported
 
-... but properly handled: `APPEND`, `GETRANGE`, `SETRANGE`
+... but properly handled: `APPEND`, `GETRANGE`, `SETRANGE`, `SUBSTR`
 
 ### Hash
 
@@ -450,7 +451,7 @@ All commands which do not involve reading or writing values are safe (TTL and me
  
 ### Bitmap limitations
 
-Notes on `Bitmap` commands support. Bitmaps created with `SETPOS` commands are safe to use, MC/DC runtime will bypass them completely. If you need to create bitmap using String `SET` (for example, you have already bitmap which you want to use) , use new provided command `mcdc.setraw key value`. Full support (without this limitations) of Bitmap commands will be implemented in a next release.
+Notes on `Bitmap` commands support. Bitmaps created with `SETBIT`, `SETRANGE` commands are safe to use, MC/DC runtime will bypass them completely. If you need to create bitmap using String `SET` (for example, you have already bitmap which you want to use) , use new provided command `mcdc.setraw key value`. Full support (without this limitations) of Bitmap commands will be implemented in a next release.
 
 ### Async mode of execution
 

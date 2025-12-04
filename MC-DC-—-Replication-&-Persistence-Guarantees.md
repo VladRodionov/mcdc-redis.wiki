@@ -20,7 +20,7 @@ This is determined using Redis module context flags:
 | Flag                               | Meaning                                   |
 | ---------------------------------- | ----------------------------------------- |
 | `REDISMODULE_CTX_FLAGS_MASTER`     | Server is a master                        |
-| `REDISMODULE_CTX_FLAGS_REPLICA`    | Server is a replica                       |
+| `REDISMODULE_CTX_FLAGS_SLAVE`      | Server is a replica                       |
 | `REDISMODULE_CTX_FLAGS_REPLICATED` | This command came from replication or AOF |
 
 **MC/DC compresses if and only if:**
@@ -58,7 +58,7 @@ SET key <mcdc-blob>
 MC/DC sees:
 
 ```text
-REPLICA=1, REPLICATED=1 → do not compress
+SLAVE=1, REPLICATED=1 → do not compress
 ```
 
 Replicas store a **bit-for-bit identical** value.
@@ -72,7 +72,7 @@ Reads automatically decompress.
 If a replica accepts writes (misconfiguration or read-write mode):
 
 ```text
-REPLICA=1, REPLICATED=0 → do not compress
+SLAVE=1, REPLICATED=0 → do not compress
 ```
 
 Replica stores raw bytes unchanged. Reads still work due to MC/DC decode fallback.
@@ -142,7 +142,7 @@ SET key <mcdc-blob>
 MC/DC detects:
 
 ```text
-REPLICA=1, REPLICATED=1 → do not compress
+SLAVE=1, REPLICATED=1 → do not compress
 ```
 
 Replica stores the exact blob sent from the master.

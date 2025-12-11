@@ -39,6 +39,8 @@ MC/DC supports (was tested on) macOS ARM64/x86‑64 and Linux AMD64/ARM64. It ma
 
 ## 3. Build Targets
 
+Clone and checkout the latest release (`0.2.0`)
+
 MC/DC uses a simple Makefile with two primary targets:
 
 ### Release Build (default)

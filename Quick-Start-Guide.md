@@ -56,7 +56,7 @@ flowchart TD
 | **Component** | **Role** | **Description** |
 |----------------|----------|-----------------|
 | **Core Engine** | Data path | Integrates compression/decompression logic directly into Redis’s item storage layer using Module API. Intercepts String and Hash `set`, `get`, `hset`, `hget`, etc  commands. |
-| **Trainer Thread** | Background worker | Periodically samples recent data, trains new Zstd dictionaries, and replaces less efficient ones. Uses configurable parameters like `min_training_size` and `retraining_interval`. |
+| **Trainer Thread** | Background worker | Periodically samples recent data, trains new Zstd dictionaries, and replaces less efficient ones. Uses configurable parameters like `min_training_size`, `training_window_duration` and `retraining_interval`. |
 | **GC Thread** | Garbage collection | Cleans up outdated or underperforming dictionaries, ensuring that disk and memory resources remain balanced. |
 | **Dictionary Store** | Dictionary management | Manages loading, reloading, and activation of Zstd dictionaries from disk. Parses manifest (`.mf`) files, tracks dictionary metadata, and handles runtime mapping of key prefixes (namespaces) to dictionary IDs. |
 | **Efficiency Module** | Compression analytics | Continuously evaluates compression efficiency, tracking ratio trends and savings. Interfaces with the Stats module. |

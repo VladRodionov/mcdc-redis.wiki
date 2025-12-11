@@ -299,13 +299,14 @@ redis-server --loadmodule /path/to/mcdc.so  cfg=/path/to/mcdc-config-file
 | `retrain_drop` | `fraction` | Relative efficiency drop to trigger re-training. | `0.05-0.1` is common; 0.12 = 12 % decrease. |
 | `train_mode` | `enum` | `fast` or `optimize` training algorithm. | `fast` = less CPU, quicker; `optimize` = higher ratio. |
 | `dict_retain_max` | `int` | Max active dictionaries to keep per namespace. | Use `8-12` to cap memory footprint. |
+| `training_window_duration` | `duration` | Duration of a training session. | Default: 0 (session ends when collected samples size reaches `min_training_size` |
 
 ### C) Sampling (Internal + External)
 
 | Option | Type | Purpose / Effect | Tips |
 |--------|------|------------------|------|
 | `enable_sampling` | `bool` | Collects samples of cached data for training/analysis. | Required for external trainers. |
-| `sample_p` | `fraction` | Probability of sampling each write. | Start with `0.01–0.05`; adjust by workload. |
+| `sample_p` | `fraction` | Probability of sampling each write (used for training as well). | Start with `0.1–0.2`; adjust by workload. |
 | `sample_window_duration` | `duration` | Time window for sampling duration. | 0 - no time limit |
 | `spool_dir` | `path` | Directory where sample files are stored. | Must be writable; shared with external trainer. |
 | `spool_max_bytes` | `size` | Maximum file size for samples. | Prevents disk overgrowth; 64–256 MB typical. |

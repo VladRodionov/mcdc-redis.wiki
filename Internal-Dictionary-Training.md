@@ -131,6 +131,70 @@ Purpose:
 
 Setting `sample_p = 1.0` disables pre‑filtering.
 
+### `min_training_size`
+
+**Type:** bytes  \
+**Default:** `0` (auto-calculated)
+
+`min_training_size` defines the **minimum amount of sampled data (in bytes)** that must be collected before MC/DC allows dictionary training to start.
+
+It acts as a **safety floor** to prevent training a Zstd dictionary from an insufficient or unrepresentative sample set.
+
+Training will not begin until **both** conditions are met:
+
+1. The reservoir sampling window has completed (`training_window_duration` expired), and
+2. The total size of samples in the reservoir is **≥ `min_training_size`**.
+
+---
+
+Default Behavior (`min_training_size = 0`)
+
+When `min_training_size` is set to `0`, MC/DC computes it automatically using the following rule:
+
+```
+min_training_size = max(dict_size × 100, 100 MB)
+```
+
+Where:
+
+- `dict_size` is the configured Zstd dictionary size
+- The `×100` factor follows Zstd’s recommended heuristic for stable dictionary training
+- `100 MB` is a hard lower bound to avoid under-training with very small dictionaries
+
+This ensures:
+
+- Sufficient statistical coverage of the dataset
+- Stable dictionary quality across heterogeneous workloads
+- Predictable compression behavior
+
+---
+
+Purpose
+
+- Too small a training set leads to **overfitting** and poor compression
+- Too early training amplifies sampling bias
+- Enforcing a minimum size ensures dictionaries reflect **actual workload diversity**, not transient traffic
+
+`min_training_size` therefore complements `training_window_duration`:
+
+- **Time** controls *when* sampling stops
+- **Size** controls *whether* training is allowed
+
+Both must be satisfied before dictionary generation begins.
+
+---
+
+When to Override
+
+You may want to set `min_training_size` explicitly if:
+
+- Your dataset has very large values (e.g. multi-KB blobs)
+- You want faster retraining cycles with acceptable quality loss
+- You operate in memory-constrained environments
+
+Otherwise, the default auto-calculated value is recommended.
+
+
 ---
 
 ## Guarantees

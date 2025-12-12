@@ -152,14 +152,13 @@ Default Behavior (`min_training_size = 0`)
 When `min_training_size` is set to `0`, MC/DC computes it automatically using the following rule:
 
 ```
-min_training_size = max(dict_size × 100, 100 MB)
+min_training_size = dict_size × 100
 ```
 
 Where:
 
 - `dict_size` is the configured Zstd dictionary size
 - The `×100` factor follows Zstd’s recommended heuristic for stable dictionary training
-- `100 MB` is a hard lower bound to avoid under-training with very small dictionaries
 
 This ensures:
 

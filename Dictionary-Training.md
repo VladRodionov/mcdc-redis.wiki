@@ -207,3 +207,170 @@ Otherwise, the default auto-calculated value is recommended.
 
 This design allows MC/DC to build **high‑quality, workload‑specific dictionaries** while remaining safe for production Redis/Valkey deployments.
 
+# External Training
+
+External training is the **operator-controlled** workflow for building and distributing Zstd dictionaries **outside** of the MC/DC runtime. It’s the recommended path for:
+
+- Redis/Valkey **Cluster** deployments (cluster-safe ID/metadata handling)
+- Controlled rollouts (stage → canary → prod)
+- Reproducible dictionaries (same input corpus → same output dict)
+- Environments where you don’t want MC/DC to retain training samples in memory
+
+At a high level:
+
+1. **Collect sample data** (via `mcdc.sampler`, or from an RDB snapshot / replay)
+2. **Train dictionary** offline (e.g., `zstd --train` or your own trainer)
+3. **Create a manifest** for the dictionary (required)
+4. **Distribute dict + manifest** to every node
+5. **Reload** dictionaries on each node (`mcdc.reload`)
+
+---
+
+## Manifest files (required)
+
+A **manifest** is a small `.mf` metadata file that MC/DC uses to discover and load dictionaries.
+
+The manifest must be created and distributed **together with** the dictionary file to **every node** where MC/DC should use it.
+
+### Example manifest
+
+```ini
+dict_file = arxiv.dict
+namespaces = arxiv:
+created = 2025-10-13T04:16:52Z
+level = 3
+id = 6
+```
+
+### Fields
+
+- `dict_file` — dictionary filename (relative to the configured dictionary directory)
+- `namespaces` — comma-separated list of namespace prefixes this dictionary applies to (e.g., `arxiv:`)
+- `created` — RFC3339 timestamp
+- `level` — compression level that was intended for this dictionary (informational / compatibility)
+- `id` — dictionary ID handling (see below)
+
+> Operational rule: **dict + manifest must be present on every node** (including replicas) before you reload. If you run Cluster, this is part of deployment.
+
+---
+
+## Dictionary ID control (two supported options)
+
+External training also means **you control dictionary IDs**. MC/DC supports two patterns:
+
+### Option 1: Let MC/DC assign the ID (manifest `id` omitted or `0`)
+
+If `id` is omitted or set to `0`, MC/DC treats the dictionary as **externally trained but runtime-assigned**.
+
+- Pros: simplest operational flow
+- Cons: **not Cluster-safe by default** unless all nodes end up with a consistent assignment (this usually requires a shared registry / identical state)
+
+Recommended usage:
+- Single node / Replica + Sentinel
+- Experiments
+- Non-cluster deployments
+
+### Option 2: You assign the ID externally (manifest `id = N`)
+
+You pick and manage dictionary IDs **outside** MC/DC, and write the chosen `id` into each manifest.
+
+- Pros: **Cluster-safe** (IDs are stable and consistent across nodes)
+- Cons: requires an operator-managed registry / allocation policy
+
+Recommended usage:
+- Redis/Valkey **Cluster**
+- Fleet deployments where dictionaries are promoted through environments
+- Any setup where reproducibility and deterministic ID mapping matters
+
+---
+
+## Collecting training data
+
+### A) Using `mcdc.sampler`
+
+`mcdc.sampler` is designed to **export representative samples** from live traffic (or from stored keys) into MC/DC’s sample file format.
+
+Typical workflow:
+
+1. Enable sampling for the namespaces you care about
+2. Run workload (or replay traffic)
+3. Export samples to a file
+4. Train dictionary externally
+
+> Exact flags/options depend on your current implementation, but the goal is always the same: emit a file containing many `(key,value)` pairs suitable for `zstd --train`.
+
+### B) Using RDB snapshots (alternative)
+
+Another way to build a training corpus is to:
+
+- Take an **RDB snapshot** (or use an existing one)
+- Extract keys/values for selected namespaces
+- Emit them in the same training sample format (or directly as `zstd --train` input)
+
+This is useful when:
+
+- You can’t (or don’t want to) sample from production traffic
+- You want a dictionary trained from a known dataset state
+- You need deterministic, repeatable corpora
+
+---
+
+## Distributing dictionaries to nodes
+
+In external training, distribution is your responsibility:
+
+- Copy `<dict>.dict` and `<dict>.mf` into the configured dictionary directory on **every node**
+- Ensure permissions allow the Redis/Valkey process to read them
+- Keep file names exactly as referenced by `dict_file`
+
+For Cluster:
+
+- Distribute to **all masters and replicas**
+- Use **externally assigned IDs** (Option 2) to avoid ID drift
+
+---
+
+## Reloading dictionaries (`mcdc.reload`)
+
+After distributing dict + manifest files, reload dictionaries so the runtime picks them up.
+
+### Usage
+
+- Plain text:
+
+```bash
+redis-cli mcdc.reload
+```
+
+- JSON output:
+
+```bash
+redis-cli mcdc.reload json
+```
+
+Expected behavior:
+
+- MC/DC scans the dictionary directory for manifest files
+- Loads manifests and their referenced dictionaries
+- Updates the in-memory dictionary table used for compression
+
+> In Cluster, you run `mcdc.reload` on **each node** (or via orchestration).
+
+---
+
+## Notes for Cluster support
+
+For Cluster-safe operation, external training is the path forward because it enables:
+
+- **Cluster-safe dictionary IDs** (operator-assigned)
+- **Cluster-safe metadata keys / registries** (external registry pattern)
+- Deterministic rollouts and rollback
+
+A minimal experimental Cluster workflow today is:
+
+- External training
+- External ID assignment
+- Manual distribution (dict + manifest)
+- Manual reload on all nodes
+
+

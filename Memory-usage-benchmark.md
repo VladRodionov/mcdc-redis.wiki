@@ -26,7 +26,6 @@ Even though both approaches rely on Zstandard, MC/DC consistently uses **25–75
 
 - Client‑side compression is **per‑value**, missing cross‑value redundancy.
 - MC/DC trains **dictionary per namespace**, capturing common substrings across millions of objects.
-- MC/DC encodes each value with a **2‑byte dict ID prefix** + a Zstd dictionary frame, giving far better density.
 
 ### 2. **Datasets with high structural similarity see massive gains**
 Datasets such as **reddit**, **airbnb**, **github**, and **spotify** show **50–75% memory reduction**. These are workloads where:
@@ -49,8 +48,8 @@ If your workload is **memory‑bound**, MC/DC effectively:
 ### 5. **CPU tradeoff is usually acceptable**
 Based on [**membench**](https://www.github.com/carrotdata/membench) benchmarks:
 
-- Redis + MC/DC handles **250–800K reads/sec** and **110–500K writes/sec** per M1 core (5 years old tech).
-- With modern x86/ARM cloud CPUs, this translates to **400K–1.2M RPS/core** depending on workload.
+- Redis + MC/DC handles **250–900K reads/sec** and **110–500K writes/sec** per M1 core (5 years old tech).
+- With modern x86/ARM cloud CPUs, this translates to **350K–1.2M RPS/core** depending on workload.
 
 For caching workloads below **100K RPS per node** (the vast majority of cache deployments), the memory savings far outweigh the CPU overhead.
 

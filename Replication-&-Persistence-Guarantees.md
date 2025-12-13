@@ -1,4 +1,3 @@
-# MC/DC — Replication & Persistence Guarantees
 
 MC/DC integrates deeply with Redis’s replication, failover, and persistence pathways. The design ensures:
 

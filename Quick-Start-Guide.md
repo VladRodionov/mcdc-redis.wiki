@@ -99,7 +99,7 @@ redis-server --loadmodule /path/to/mcdc.so  cfg=/path/to/mcdc-config-file
 
 | Option | Type | Purpose / Effect | Tips |
 |--------|------|------------------|------|
-| `enable_async_cmd` | `bool` | Enable asynchronous execution of `MGET`, 'MSET`, `HSET`, `HMGET`. | May improve performance. |
+| `enable_async_cmd` | `bool` | Enable asynchronous execution of `MGET`, `MSET`, `HSET`, `HMGET`. | May improve performance. |
 | `async_thread_pool_size` | `size` | Async thread pool size. | Start with `2`. |
 | `async_queue_size` | `size` | Maximum number of pending async requests . | default: 256 |
 | `enable_string_filter` | `bool` | If - true, overrides `String` commands. | Default: false. |

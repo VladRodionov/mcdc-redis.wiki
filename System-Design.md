@@ -1,4 +1,3 @@
-## System Design
 
 MC/DC module extends Redis/Valkey with dictionary-based compression, enabling higher memory efficiency with minimal overhead.
 It adds a lightweight background subsystem that continuously monitors data patterns, trains new compression dictionaries, and optimizes resource usage — all without interrupting normal cache operations.

@@ -1,4 +1,3 @@
-# When to Use MC/DC (and When Not To)
 
 ## Overview
 MC/DC (Memcached/Redis Dictionary Compression) trades a small amount of CPU for **significantly reduced memory usage**—often 2× or more—by applying dictionary‑based compression to cache values.

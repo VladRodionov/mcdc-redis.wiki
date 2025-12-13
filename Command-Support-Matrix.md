@@ -1,5 +1,5 @@
 
-This document describes **exactly which Redis/Valkey commands MC/DC supports in Phase 1**, how each command behaves under dictionary compression, and any constraints or special handling.
+This document describes exactly which Redis/Valkey commands MC/DC supports in Phase 1, how each command behaves under dictionary compression, and any constraints or special handling.
 
 Phase 1 supports **Strings and Hashes** with transparent Zstd dictionary compression.
 
@@ -10,7 +10,7 @@ MC/DC stores values as:
 ```
 
 Where:
-- `dictID = 0` → **raw Zstd compression** (no dictionary)
+- `dictID = 0` → raw Zstd compression (no dictionary)
 - `dictID > 0` → dictionary‑based compression for the key's namespace
 
 Namespaces are determined by **key prefix**.
@@ -62,7 +62,7 @@ MC/DC recompresses the value before storing.
 - `GETSET`
 
 ### **2.3 Numeric Operations**
-Supported **without compression**, because MC/DC never compresses short numeric strings (<32 bytes):
+Supported without compression, because MC/DC never compresses short numeric strings (<32 bytes):
 - `INCR`, `DECR`
 - `INCRBY`, `DECRBY`
 - `INCRBYFLOAT`
@@ -87,11 +87,11 @@ These can move keys and therefore may cross namespaces.
 
 ### RENAME / RENAMENX / COPY
 Supported when:
-- Source and destination are in **the same namespace**, or
-- Both keys are in the **`default` namespace`** (no prefix)
+- Source and destination are in the same namespace, or
+- Both keys are in the `default` namespace (no prefix)
 
 If namespaces differ:
-The operation is **allowed**, but will produce a **read error** on next access, because the value uses a dictID that does not belong to the new namespace.
+The operation is allowed, but will produce a **read error** on next access, because the value uses a dictID that does not belong to the new namespace.
 
 We do *not* block the command.
 
